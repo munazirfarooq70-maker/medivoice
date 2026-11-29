@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediVoice — Photo lo, bol kar suno</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #e8f5e9; color: #222; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
+  h1 { font-size: 30px; margin: 8px 0 2px; }
+  .sub { color: #555; margin: 0 0 16px; }
+  .bigbtn { width: 100%; padding: 22px; font-size: 22px; border: none; border-radius: 18px; color: #fff; cursor: pointer; margin-bottom: 12px; }
+  #cameraBtn { background: #1565c0; }
+  #micBtn { background: #e65100; }
+  #micBtn.listening { background: #c62828; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .7; } }
+  #photoBox { display: none; margin: 0 0 12px; }
+  #photoBox img { width: 100%; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
+  #heard { min-height: 52px; background: #fff; border-radius: 12px; padding: 12px; margin: 4px 0 12px; box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 18px; }
+  h2 { font-size: 20px; margin: 14px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chip { padding: 10px 14px; font-size: 16px; border-radius: 20px; border: 2px solid #2e7d32; background: #fff; color: #2e7d32; cursor: pointer; }
+  .chip:active { background: #2e7d32; color: #fff; }
+  #result { display: none; background: #fff; border-radius: 16px; padding: 16px; margin-top: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  #result h3 { font-size: 24px; margin: 0 0 4px; }
+  #result .brand { color: #666; margin: 0 0 12px; }
+  #result .line { font-size: 18px; line-height: 1.5; margin: 8px 0; }
+  #result .line b { color: #1565c0; }
+  #result .warn { background: #fff3e0; border-left: 5px solid #e65100; border-radius: 8px; padding: 10px 12px; font-size: 17px; line-height: 1.5; margin-top: 10px; }
+  #speakBtn { width: 100%; padding: 20px; font-size: 22px; border: none; border-radius: 14px; background: #2e7d32; color: #fff; cursor: pointer; margin-top: 14px; }
+  .entry { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.10); cursor: pointer; }
+  .entry small { color: #666; display: block; }
+  .demo { margin-top: 16px; display: flex; gap: 8px; }
+  .demo input { flex: 1; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #ccc; }
+  .demo button { padding: 12px 16px; font-size: 16px; border-radius: 10px; border: none; background: #1565c0; color: #fff; }
+  .demo-label { font-size: 13px; color: #666; margin-top: 16px; }
+  .disclaimer { margin-top: 20px; background: #fff8e1; border: 1px solid #ffe082; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 1.6; color: #5d4037; }
+  .note { font-size: 14px; color: #666; margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💊 MediVoice</h1>
+  <p class="sub">Dawa ki photo lo — app bol kar batayega kab leni hai, kaise leni hai. Padhne ki zaroorat nahi.</p>
+
+  <label id="cameraBtn" class="bigbtn" for="cameraInput" style="display:block; text-align:center;">📷 Dawa ki photo lo</label>
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;">
+  <div id="photoBox"><img id="photoImg" alt="Dawa ki photo"></div>
+
+  <button id="micBtn" class="bigbtn">🎤 Mic se dawa ka naam bolo</button>
+  <div id="heard">Jaise: “Crocin”, “Pan D”, “Metformin”…</div>
+
+  <h2>Kaunsi dawa hai? Chuno:</h2>
+  <div class="chips" id="chips"></div>
+  <p class="note">Demo mein photo se dawa khud nahi pehchani jati — photo lene ke baad yahan se dawa ka naam chuno, ya mic se bolo. Asli app mein photo se pehchan hogi.</p>
+
+  <div id="result">
+    <h3 id="rName"></h3>
+    <p class="brand" id="rBrand"></p>
+    <p class="line"><b>Kis liye hai:</b> <span id="rUse"></span></p>
+    <p class="line"><b>Kab leni hai:</b> <span id="rWhen"></span></p>
+    <p class="line"><b>Kitne din:</b> <span id="rDays"></span></p>
+    <div class="warn"><b>⚠️ Parhez / dhyaan:</b> <span id="rWarn"></span></div>
+    <button id="speakBtn">🔊 Bolo — poori jaankari suno</button>
+  </div>
+
+  <h2>💾 Meri dawaaiyan</h2>
+  <div id="savedList"><p style="color:#666">Abhi khaali hai. Koi dawa dekho — wo yahan save ho jayegi.</p></div>
+
+  <p class="demo-label">Mic nahi hai to yahan type karke test karo:</p>
+  <div class="demo">
+    <input id="demoInput" placeholder="Jaise: crocin, pan d, ors">
+    <button id="demoBtn">Dekho</button>
+  </div>
+
+  <div class="disclaimer">
+    <b>⚠️ Zaroori baat:</b> Ye sirf jaankari hai, doctor ki salah ki jagah nahi hai. Dawa lene se pehle doctor ya pharmacist se poochho. Agar dawa se allergy, saans phoolna ya koi takleef ho, to turant doctor ke paas jao.
+  </div>
+</div>
+
+<script>
+// ---- Demo medicine database (10 common Indian medicines) ----
+// General public information only — NOT a prescription. Doses are the
+// usual adult doses; the app always tells the user to confirm with a
+// doctor/pharmacist (see disclaimer).
+var MEDICINES = [
+  {
+    id: 'paracetamol', name: 'Paracetamol', brand: 'Crocin, Dolo 650, Calpol',
+    aliases: ['paracetamol', 'crocin', 'dolo', 'dolo 650', 'calpol', 'पैरासिटामोल', 'क्रोसिन', 'दोलो'],
+    use: 'Bukhaar aur dard (sar dard, badan dard) kam karne ke liye.',
+    when: '500–650 mg, har 6 ghante mein zaroorat par. Din mein 4 baar se zyada nahi. Khaane ke baad lena behtar hai.',
+    days: 'Bukhaar 3 din se zyada rahe to doctor ko dikhao — khud dawa badhate mat raho.',
+    warn: 'Liver ki problem ho to doctor se poochh kar lo. Zyada dose liver ko nuksaan pahuncha sakti hai. Sharab ke saath na lo.',
+    speak: 'Paracetamol. Ye bukhaar aur dard ke liye hai. 500 ya 650 mg, har 6 ghante mein zaroorat par, din mein 4 baar se zyada nahi. Khaane ke baad lena behtar hai. Bukhaar 3 din se zyada rahe to doctor ko dikhao. Liver ki problem ho to doctor se poochh kar lo.'
+  },
+  {
+    id: 'azithromycin', name: 'Azithromycin', brand: 'Azithral 500, Azee 500',
+    aliases: ['azithromycin', 'azithral', 'azee', 'azithral 500', 'अज़िथ्रोमाइसिन', 'एज़िथ्रल'],
+    use: 'Bacterial infection — gale ka infection, saans ki infection, pet ki infection.',
+    when: '500 mg, din mein ek baar. Khaane se 1 ghanta pehle ya khaane ke 2 ghante baad.',
+    days: '3 ya 5 din — jitne din doctor ne kaha ho. Beech mein band mat karo, course poora karo.',
+    warn: 'Ye antibiotic hai — doctor ki salah ke bina na lo. Pet kharab ya dast ho sakte hain. Allergy ho to turant band karke doctor ko batao.',
+    speak: 'Azithromycin. Ye bacterial infection ke liye hai — gale, saans ya pet ki infection. 500 mg, din mein ek baar, khaane se 1 ghanta pehle ya khaane ke 2 ghante baad. 3 ya 5 din tak, course poora karo, beech mein band mat karo. Ye antibiotic hai — doctor ki salah ke bina na lo.'
+  },
+  {
+    id: 'amoxicillin', name: 'Amoxicillin', brand: 'Mox 500, Novamox 500',
+    aliases: ['amoxicillin', 'amoxycillin', 'mox', 'mox 500', 'novamox', 'अमोक्सिसिलिन', 'मॉक्स'],
+    use: 'Bacterial infection — kaan, naak, gala, saans aur peshaab ki infection.',
+    when: '500 mg, din mein 3 baar. Khaane ke saath ya khaane ke baad.',
+    days: '5 se 7 din — jitne din doctor ne kaha ho. Course poora karo.',
+    warn: 'Ye antibiotic hai — doctor ki salah ke bina na lo. Penicillin se allergy ho to bilkul na lo, ye jaanleva ho sakta hai. Dast ho sakte hain.',
+    speak: 'Amoxicillin. Ye bacterial infection ke liye hai — kaan, naak, gala, saans ya peshaab ki infection. 500 mg, din mein 3 baar, khaane ke saath ya khaane ke baad. 5 se 7 din tak, course poora karo. Penicillin se allergy ho to bilkul na lo.'
+  },
+  {
+    id: 'metformin', name: 'Metformin', brand: 'Glycomet 500, Gluformin',
+    aliases: ['metformin', 'glycomet', 'gluformin', 'मेटफॉर्मिन', 'ग्लाइकोमेट'],
+    use: 'Diabetes — khoon mein sugar kam karne ke liye.',
+    when: '500 mg, din mein 1 ya 2 baar, khaane ke saath. Doctor ne jitni dose kahi ho, utni hi lo.',
+    days: 'Rozana, lambi muddat tak — doctor ke kahe hisaab se. Apne aap band mat karo.',
+    warn: 'Khaali pet na lo — ulti ya pet kharab ho sakta hai. Kidney ki problem ho to doctor se poochho. Sugar kam hone par paseena ya kaanpna ho to turant kuch meetha khao aur doctor ko batao.',
+    speak: 'Metformin. Ye diabetes mein sugar kam karne ke liye hai. 500 mg, din mein 1 ya 2 baar, khaane ke saath. Rozana lena hai, apne aap band mat karo. Khaali pet na lo. Kidney ki problem ho to doctor se poochho.'
+  },
+  {
+    id: 'pantoprazole', name: 'Pantoprazole', brand: 'Pan 40, Pan-D, Pantocid',
+    aliases: ['pantoprazole', 'pan', 'pan 40', 'pan d', 'pan-d', 'pantocid', 'पैंटोप्राज़ोल', 'पैन', 'पैन डी'],
+    use: 'Acidity, pet mein jalan aur gas ke liye.',
+    when: '40 mg, subah khaali pet, khaane se 30 minute pehle.',
+    days: '2 se 4 hafte — doctor ke kahe hisaab se.',
+    warn: 'Lambe samay tak bina doctor ki salah ke na lo. Allergy ho to na lo. Kaale rang ki ulti ya khoon aaye to turant doctor ke paas jao.',
+    speak: 'Pantoprazole. Ye acidity, pet mein jalan aur gas ke liye hai. 40 mg, subah khaali pet, khaane se 30 minute pehle. 2 se 4 hafte tak. Lambe samay tak bina doctor ki salah ke na lo.'
+  },
+  {
+    id: 'cetirizine', name: 'Cetirizine', brand: 'Cetzine, Alerid, Zyrtec',
+    aliases: ['cetirizine', 'cetzine', 'alerid', 'zyrtec', 'सेट्रीज़ीन', 'सेट्ज़ीन'],
+    use: 'Allergy — chheenk, naak behna, khujli aur chaale (hives) ke liye.',
+    when: '10 mg, din mein ek baar, raat ko sone se pehle.',
+    days: 'Jitne din allergy ho — doctor ke kahe hisaab se.',
+    warn: 'Isse neend aati hai — lene ke baad gaadi ya machine na chalao. Sharab ke saath na lo.',
+    speak: 'Cetirizine. Ye allergy ke liye hai — chheenk, naak behna, khujli. 10 mg, din mein ek baar, raat ko sone se pehle. Isse neend aati hai, isliye lene ke baad gaadi na chalao.'
+  },
+  {
+    id: 'ors', name: 'ORS', brand: 'Electral, ORS-L, Walyte',
+    aliases: ['ors', 'electral', 'oral rehydration', 'ओ आर एस', 'इलेक्ट्राल'],
+    use: 'Dast ya ulti se shareer mein paani aur namak ki kami poori karne ke liye.',
+    when: '1 packet 1 litre saaf paani mein gholo. Thoda-thoda karke, baar-baar piyo.',
+    days: 'Jab tak dast ya ulti hai. Ghola hua ORS 24 ghante mein use kar lo, phir naya banao.',
+    warn: 'Packet ko zyada ya kam paani mein na gholo — 1 litre hi hona chahiye. Dast 2 din se zyada rahe, khoon aaye ya ulti na ruke to turant doctor ke paas jao.',
+    speak: 'O R S. Ye dast ya ulti se paani ki kami poori karne ke liye hai. 1 packet 1 litre saaf paani mein gholo, thoda-thoda karke baar-baar piyo. 1 litre se zyada ya kam paani mein na gholo. Dast 2 din se zyada rahe to doctor ke paas jao.'
+  },
+  {
+    id: 'vitamind3', name: 'Vitamin D3', brand: 'D-Rise 60k, Uprise-D3 60k, Tayo 60k',
+    aliases: ['vitamin d3', 'vitamin d', 'd3', 'd-rise', 'uprise', 'uprise-d3', 'tayo', 'विटामिन डी', 'डी 3'],
+    use: 'Vitamin D ki kami, haddiyon ki kamzori aur thakan ke liye.',
+    when: '60,000 IU, hafte mein ek baar, khaane ke baad. Doodh ke saath lena behtar hai.',
+    days: '8 se 12 hafte — doctor ke kahe hisaab se. Roz-roz na lo.',
+    warn: 'Ye hafte mein ek baar wali dawa hai — roz lene se zyada dose ho jayegi aur nuksaan hoga. Kidney mein pathri ho to doctor se poochho.',
+    speak: 'Vitamin D 3. Ye Vitamin D ki kami aur haddiyon ki kamzori ke liye hai. 60 hazaar I U, hafte mein ek baar, khaane ke baad. 8 se 12 hafte tak. Roz-roz na lo, hafte mein ek baar hi lo.'
+  },
+  {
+    id: 'omeprazole', name: 'Omeprazole', brand: 'Omez 20, Lomac 20',
+    aliases: ['omeprazole', 'omez', 'omez 20', 'lomac', 'ओमेप्राज़ोल', 'ओमेज़'],
+    use: 'Acidity, pet mein jalan aur pet ke chhaale (ulcer) ke liye.',
+    when: '20 mg, subah khaali pet, khaane se 30 minute pehle.',
+    days: '2 se 4 hafte — doctor ke kahe hisaab se.',
+    warn: 'Lambe samay tak bina doctor ki salah ke na lo. Allergy ho to na lo. Pet dard ke saath wazan kam ho raha ho to doctor ko dikhao.',
+    speak: 'Omeprazole. Ye acidity, pet mein jalan aur pet ke chhaale ke liye hai. 20 mg, subah khaali pet, khaane se 30 minute pehle. 2 se 4 hafte tak. Lambe samay tak bina doctor ki salah ke na lo.'
+  },
+  {
+    id: 'aspirin', name: 'Aspirin (low dose)', brand: 'Ecosprin 75, Disprin',
+    aliases: ['aspirin', 'ecosprin', 'ecosprin 75', 'disprin', 'एस्पिरिन', 'इकोस्प्रिन'],
+    use: 'Khoon patla rakhne ke liye — dil ki bimari aur stroke se bachaav mein doctor ki salah par.',
+    when: '75 mg, din mein ek baar, khaane ke baad. Doctor ne jitni dose kahi ho, utni hi lo.',
+    days: 'Rozana, lambi muddat tak — doctor ke kahe hisaab se. Apne aap band mat karo.',
+    warn: 'Khaali pet na lo. Khoon behne ki problem, pet mein chhaala ya allergy ho to doctor se poochho. Bachon ko na dein. Doctor ki salah ke bina shuru mat karo.',
+    speak: 'Aspirin, low dose. Ye khoon patla rakhne ke liye hai — dil ki bimari se bachaav mein, doctor ki salah par. 75 mg, din mein ek baar, khaane ke baad. Rozana lena hai, apne aap band mat karo. Khaali pet na lo.'
+  }
+];
+
+// ---- Pure logic: match a spoken/typed name to a medicine ----
+function normalizeName(text) {
+  return (text || '').toLowerCase()
+    .replace(/[.,!?;:()"'“”]/g, ' ')
+    .replace(/[-–—]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+function findMedicine(text) {
+  var t = normalizeName(text);
+  if (!t) return null;
+  // Filler words hatakar (dawa, tablet, capsule, mujhe, batao, ye, kya, hai, ki, ka…)
+  var cleaned = t.replace(/\b(dawa|dawai|dava|tablet|capsule|cap|medicine|mujhe|batao|batao|yeh|ye|kya|hai|ki|ka|ko|lo|lena|leni|kab|kaise)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  if (!cleaned) return null;
+  // Sabse lamba alias pehle — taaki "pan d" jeete, "pan" nahi; "dolo 650" jeete, "dolo" nahi.
+  var best = null, bestLen = 0;
+  MEDICINES.forEach(function (m) {
+    m.aliases.forEach(function (a) {
+      var na = normalizeName(a);
+      if (cleaned.indexOf(na) !== -1 && na.length > bestLen) { best = m; bestLen = na.length; }
+    });
+  });
+  return best;
+}
+function speakText(text) {
+  try {
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'hi-IN';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+// ---- State (localStorage, offline-first) ----
+var STORE_KEY = 'medivoice-v1';
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { return []; }
+}
+function saveSaved(list) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+// ---- App wiring (browser only) ----
+if (typeof document !== 'undefined') {
+  var saved = loadSaved();
+  var current = null;
+
+  var chipsEl = document.getElementById('chips');
+  MEDICINES.forEach(function (m) {
+    var b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = m.name;
+    b.addEventListener('click', function () { showMedicine(m, 'Chuni hui dawa: ' + m.name); });
+    chipsEl.appendChild(b);
+  });
+
+  function renderSaved() {
+    var list = document.getElementById('savedList');
+    if (!saved.length) {
+      list.innerHTML = '<p style="color:#666">Abhi khaali hai. Koi dawa dekho — wo yahan save ho jayegi.</p>';
+      return;
+    }
+    list.innerHTML = '';
+    saved.slice().reverse().forEach(function (id) {
+      var m = null;
+      MEDICINES.forEach(function (x) { if (x.id === id) m = x; });
+      if (!m) return;
+      var div = document.createElement('div');
+      div.className = 'entry';
+      div.innerHTML = '<div><b>' + m.name + '</b><small>' + m.brand + '</small></div><span style="font-size:22px">🔊</span>';
+      div.addEventListener('click', function () { showMedicine(m, m.name + ' — dobara suno'); });
+      list.appendChild(div);
+    });
+  }
+
+  function showMedicine(m, note) {
+    current = m;
+    document.getElementById('rName').textContent = m.name;
+    document.getElementById('rBrand').textContent = m.brand;
+    document.getElementById('rUse').textContent = m.use;
+    document.getElementById('rWhen').textContent = m.when;
+    document.getElementById('rDays').textContent = m.days;
+    document.getElementById('rWarn').textContent = m.warn;
+    document.getElementById('result').style.display = 'block';
+    if (note) document.getElementById('heard').textContent = note;
+    if (saved.indexOf(m.id) === -1) { saved.push(m.id); saveSaved(saved); }
+    renderSaved();
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function handleName(text) {
+    document.getElementById('heard').textContent = 'Suna: “' + text + '”';
+    var m = findMedicine(text);
+    if (m) {
+      showMedicine(m, 'Mil gayi: ' + m.name + ' — neeche padho ya Bolo dabao.');
+      speakText(m.speak);
+    } else {
+      document.getElementById('heard').textContent += ' — Ye dawa demo ki list mein nahi mili. Neeche se chuno ya phir se bolo.';
+    }
+  }
+
+  // Camera: photo lo, thumbnail dikhao, phir naam chuno/bolo
+  document.getElementById('cameraInput').addEventListener('change', function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      document.getElementById('photoImg').src = e.target.result;
+      document.getElementById('photoBox').style.display = 'block';
+      document.getElementById('heard').textContent = 'Photo mil gayi! Ab kaunsi dawa hai — neeche se chuno ya mic se bolo.';
+      document.getElementById('chips').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // Mic: dawa ka naam bolo
+  var micBtn = document.getElementById('micBtn');
+  micBtn.addEventListener('click', function () {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      document.getElementById('heard').textContent = 'Is browser mein mic wali pehchan nahi hai — neeche type karke test karo, ya Chrome mein kholo.';
+      return;
+    }
+    var rec = new SR();
+    rec.lang = 'hi-IN';
+    rec.interimResults = false;
+    micBtn.classList.add('listening');
+    micBtn.textContent = '🎤 Sun raha hun… bolo';
+    rec.onresult = function (ev) { handleName(ev.results[0][0].transcript); };
+    rec.onerror = function () { document.getElementById('heard').textContent = 'Mic se sun nahi paya — phir se try karo ya neeche type karo.'; };
+    rec.onend = function () { micBtn.classList.remove('listening'); micBtn.textContent = '🎤 Mic se dawa ka naam bolo'; };
+    rec.start();
+  });
+
+  document.getElementById('speakBtn').addEventListener('click', function () {
+    if (current) speakText(current.speak);
+  });
+
+  document.getElementById('demoBtn').addEventListener('click', function () {
+    var v = document.getElementById('demoInput').value;
+    if (v.trim()) { handleName(v); document.getElementById('demoInput').value = ''; }
+  });
+  document.getElementById('demoInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('demoBtn').click();
+  });
+
+  renderSaved();
+}
+
+// Export for Node testing (harmless in browser)
+if (typeof module !== 'undefined') module.exports = { MEDICINES: MEDICINES, findMedicine: findMedicine, normalizeName: normalizeName };
+</script>
+</body>
+</html>
